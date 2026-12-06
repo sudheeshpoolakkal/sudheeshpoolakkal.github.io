@@ -87,6 +87,8 @@
 		}
 
 		section {
+			position: relative;
+			z-index: 1;
 			height: 100%;
 			max-width: 1200px;
 			padding: 8vmin;
@@ -96,6 +98,39 @@
 			justify-content: space-between;
 		}
 
+		.world-tree-bg {
+			position: fixed;
+			inset: 0;
+			z-index: 0;
+			pointer-events: none;
+			overflow: hidden;
+			opacity: 0;
+			transition: opacity 2.6s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		body.yggdrasil-active .world-tree-bg {
+			opacity: 1;
+		}
+
+		.world-tree-video {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: center center;
+		}
+
+		.world-tree-scrim {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background:
+				radial-gradient(ellipse 56% 42% at 14% 12%, rgba(0, 0, 0, 0.42) 0%, transparent 72%),
+				radial-gradient(ellipse 64% 44% at 16% 90%, rgba(0, 0, 0, 0.56) 0%, transparent 76%),
+				radial-gradient(ellipse 120% 120% at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.52) 100%);
+		}
+
 		h1 {
 			font-size: 7rem;
 			font-weight: 700;
@@ -103,7 +138,20 @@
 		}
 
 		header h1 a {
+			display: inline-block;
 			cursor: pointer;
+			transition: color 0.45s ease, text-shadow 0.55s ease;
+		}
+
+		header h1 a:hover,
+		header h1 a:focus-visible {
+			color: #eff4ee;
+			text-shadow: 0 0 36px rgba(44, 134, 96, 0.45);
+		}
+
+		body.yggdrasil-active #name-trigger {
+			color: #eff4ee;
+			text-shadow: 0 0 36px rgba(44, 134, 96, 0.48), 0 1px 14px rgba(0, 0, 0, 0.72);
 		}
 
 		h2 {
@@ -157,6 +205,15 @@
 			letter-spacing: 0.5px;
 			color: #b7b7b7de;
 			font-weight: 400;
+		}
+
+		body.yggdrasil-active nav a {
+			color: rgba(226, 232, 228, 0.88);
+			text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
+		}
+
+		body:not(.yggdrasil-active) a:hover {
+			color: rgba(255, 255, 255, 0.92);
 		}
 
 		a:focus-visible {
@@ -270,6 +327,8 @@
 
 		@media (prefers-reduced-motion: reduce) {
 
+			.world-tree-bg,
+			header h1 a,
 			.projects-view,
 			.projects-view.open {
 				transition: none;
@@ -314,6 +373,10 @@
 </head>
 
 <body>
+	<div class="world-tree-bg" aria-hidden="true">
+		<video id="yggdrasil-video" class="world-tree-video" src="files/yggdrasil.mp4" preload="auto" muted loop playsinline></video>
+		<div class="world-tree-scrim"></div>
+	</div>
 	<section>
 		<header>
 			<h1><a id="name-trigger" role="button" tabindex="0" aria-pressed="false">Sudheesh P</a></h1>
@@ -418,10 +481,23 @@
 			var trigger = document.querySelector('nav a[href="#projects"]');
 			var nameTrigger = document.getElementById("name-trigger");
 			var audio = document.getElementById("theme-audio");
+			var video = document.getElementById("yggdrasil-video");
+			var isRevealed = false;
+
+			function revealBackground() {
+				if (!isRevealed) {
+					isRevealed = true;
+					document.body.classList.add("yggdrasil-active");
+				}
+				if (video && video.paused) {
+					video.play().catch(function () {});
+				}
+			}
 
 			if (nameTrigger && audio) {
 				nameTrigger.addEventListener("click", function (e) {
 					e.preventDefault();
+					revealBackground();
 					if (audio.paused) {
 						audio.play().catch(function () {});
 						nameTrigger.setAttribute("aria-pressed", "true");
@@ -438,6 +514,10 @@
 					}
 				});
 
+				audio.addEventListener("play", function () {
+					revealBackground();
+				});
+
 				audio.addEventListener("ended", function () {
 					nameTrigger.setAttribute("aria-pressed", "false");
 				});
@@ -447,6 +527,13 @@
 				if (open === view.classList.contains("open")) return;
 				view.classList.toggle("open", open);
 				home.inert = open;
+				if (video && isRevealed) {
+					if (open) {
+						video.pause();
+					} else {
+						video.play().catch(function () {});
+					}
+				}
 				if (open) {
 					view.scrollTop = 0;
 					view.focus({ preventScroll: true });
