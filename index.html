@@ -401,7 +401,10 @@
 
 <body>
 	<div class="world-tree-bg" aria-hidden="true">
-		<video id="yggdrasil-video" class="world-tree-video" preload="none" muted loop playsinline></video>
+		<video id="yggdrasil-video" class="world-tree-video" preload="auto" muted loop playsinline>
+			<source src="files/yggdrasil-av1.mp4" type='video/mp4; codecs="av01.0.12M.08"' />
+			<source src="files/yggdrasil.mp4" type="video/mp4" />
+		</video>
 		<div class="world-tree-scrim"></div>
 	</div>
 	<section>
@@ -510,56 +513,6 @@
 			var audio = document.getElementById("theme-audio");
 			var video = document.getElementById("yggdrasil-video");
 			var isRevealed = false;
-			var isVideoReady = false;
-			var pendingReveal = false;
-
-			function markVideoReady() {
-				if (isVideoReady) return;
-				isVideoReady = true;
-				if (pendingReveal) {
-					pendingReveal = false;
-					revealAndPlay();
-				}
-			}
-
-			function attachNativeFallback(videoUrl) {
-				video.addEventListener("canplaythrough", markVideoReady, { once: true });
-				video.preload = "auto";
-				video.src = videoUrl;
-				video.load();
-				if (video.readyState >= 4) {
-					markVideoReady();
-				}
-			}
-
-			function preloadFullVideo() {
-				if (!video) return;
-				var canPlayAV1 = typeof video.canPlayType === "function" &&
-					video.canPlayType('video/mp4; codecs="av01.0.12M.08"') === "probably";
-				var videoUrl = canPlayAV1 ? "files/yggdrasil-av1.mp4" : "files/yggdrasil.mp4";
-
-				if (typeof window.fetch === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-					fetch(videoUrl).then(function (resp) {
-						if (!resp.ok) throw new Error("fetch failed");
-						return resp.blob();
-					}).then(function (blob) {
-						var blobUrl = URL.createObjectURL(blob);
-						video.addEventListener("canplaythrough", markVideoReady, { once: true });
-						video.preload = "auto";
-						video.src = blobUrl;
-						video.load();
-						if (video.readyState >= 4) {
-							markVideoReady();
-						}
-					}).catch(function () {
-						attachNativeFallback(videoUrl);
-					});
-				} else {
-					attachNativeFallback(videoUrl);
-				}
-			}
-
-			preloadFullVideo();
 
 			function revealBackground() {
 				if (!isRevealed) {
@@ -571,27 +524,17 @@
 				}
 			}
 
-			function revealAndPlay() {
-				if (!video || !audio) return;
-				if (!isVideoReady) {
-					pendingReveal = !pendingReveal;
-					nameTrigger.setAttribute("aria-pressed", pendingReveal ? "true" : "false");
-					return;
-				}
-				revealBackground();
-				if (audio.paused) {
-					audio.play().catch(function () {});
-					nameTrigger.setAttribute("aria-pressed", "true");
-				} else {
-					audio.pause();
-					nameTrigger.setAttribute("aria-pressed", "false");
-				}
-			}
-
 			if (nameTrigger && audio) {
 				nameTrigger.addEventListener("click", function (e) {
 					e.preventDefault();
-					revealAndPlay();
+					revealBackground();
+					if (audio.paused) {
+						audio.play().catch(function () {});
+						nameTrigger.setAttribute("aria-pressed", "true");
+					} else {
+						audio.pause();
+						nameTrigger.setAttribute("aria-pressed", "false");
+					}
 				});
 
 				nameTrigger.addEventListener("keydown", function (e) {
@@ -602,9 +545,7 @@
 				});
 
 				audio.addEventListener("play", function () {
-					if (isVideoReady) {
-						revealBackground();
-					}
+					revealBackground();
 				});
 
 				audio.addEventListener("ended", function () {
